@@ -31,19 +31,17 @@ const PopUpCard: FC<PopUpCardProps> = ({ isHovered, x, y }) => {
   const [trailerUrl, setTrailerUrl] = useState<string>("");
   const [showTrailer, setShowTrailer] = useState<boolean>(false);
   const [imageUrl, setImageUrl] = useState<string>("");
-  const [movieId, setMovieId] = useState<number>(0);
   const [favData, setFavData] = useState<Movie | null>(null);
   const [addedToFavorite, setAddedToFavorite] = useState<boolean>(false);
 
   const handlePopoverMouseLeave = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setCardState((prev: any) => ({
+    setCardState((prev) => ({
       ...prev,
       isHovered: false,
       cardId: null,
       item: null,
     }));
-
     setShowTrailer(false);
   };
 
@@ -56,9 +54,9 @@ const PopUpCard: FC<PopUpCardProps> = ({ isHovered, x, y }) => {
         "linear-gradient(rgba(255,255,255,0.05), rgba(255,255,255,0.05))",
       borderRadius: "8px",
       transformOrigin: "center",
-      position: "fixed",
+      position: "fixed" as const,
       width: "350px",
-      zIndex: "1000",
+      zIndex: 1000,
       overflow: "hidden",
     },
     popupScaleDown: {
@@ -77,15 +75,13 @@ const PopUpCard: FC<PopUpCardProps> = ({ isHovered, x, y }) => {
   useEffect(() => {
     const handleScroll = () => {
       if (cardState.isHovered) {
-        setCardState((prev: any) => ({
+        setCardState((prev) => ({
           ...prev,
           isHovered: false,
         }));
       }
     };
-
     document.addEventListener("scroll", handleScroll);
-
     return () => {
       document.removeEventListener("scroll", handleScroll);
     };
@@ -96,29 +92,23 @@ const PopUpCard: FC<PopUpCardProps> = ({ isHovered, x, y }) => {
       setImageUrl(
         `https://image.tmdb.org/t/p/w500${cardState.item.backdrop_path}`
       );
-
       setTitle(cardState.item.title || "MOVIE");
-      setMovieId(cardState.item.id);
       setFavData(cardState.item);
 
       // check if added to list
-
-      let list = JSON.parse(localStorage.getItem("movieList") || "[]");
-
+      const list = JSON.parse(localStorage.getItem("movieList") || "[]");
       setAddedToFavorite(
-        list.some((item: Movie) => item.id === cardState.item.id)
+        list.some((item: Movie) => item.id === cardState.item?.id)
       );
 
       const fetchTrailer = async () => {
-        const trailerRes = await tmdbApi.getMovieTrailer(cardState.item.id);
-
+        const trailerRes = await tmdbApi.getMovieTrailer(cardState.item?.id);
         if (trailerRes.error) {
           setTrailerUrl("");
-        } else if (trailerRes.data) {
+        } else if (trailerRes.data?.results?.length) {
           setTrailerUrl(trailerRes.data.results[0].key);
         }
       };
-
       fetchTrailer();
     }
   }, [cardState]);
@@ -139,21 +129,15 @@ const PopUpCard: FC<PopUpCardProps> = ({ isHovered, x, y }) => {
     >
       <div
         className="relative w-full h-[198px]"
-        onMouseEnter={() => {
-          setShowTrailer(true);
-        }}
-        onMouseLeave={() => {
-          setShowTrailer(false);
-        }}
+        onMouseEnter={() => setShowTrailer(true)}
+        onMouseLeave={() => setShowTrailer(false)}
       >
         <div className="flex items-center">
           <p className="absolute top-36 left-2 text-ellipsis font-semibold text-xl">
             {title.length > 25 ? title.slice(0, 25) + "..." : title}
           </p>
           <span
-            onClick={() => {
-              setMuted(!muted);
-            }}
+            onClick={() => setMuted(!muted)}
             className="absolute cursor-pointer z-50 transition-colors 
             duration-200 top-36 right-4 p-3 border-2 border-gray-700 rounded-full 
             hover:border-white"
@@ -161,7 +145,6 @@ const PopUpCard: FC<PopUpCardProps> = ({ isHovered, x, y }) => {
             {muted ? <VolumeOff size={20} /> : <Volume2 size={20} />}
           </span>
         </div>
-
         {trailerUrl && showTrailer ? (
           <div className="pointer-events-none w-full h-full border-gray-700">
             <VideoPlayer pip={true} isMuted={muted} videoId={trailerUrl} />
@@ -173,11 +156,8 @@ const PopUpCard: FC<PopUpCardProps> = ({ isHovered, x, y }) => {
             alt="Poster"
           />
         ) : (
-          <div
-            className="w-full h-[200px] bg-gray-500 
-          flex items-center justify-center"
-          >
-            <span className="text-white text-sm">No Image Avaiable</span>
+          <div className="w-full h-[200px] bg-gray-500 flex items-center justify-center">
+            <span className="text-white text-sm">No Image Available</span>
           </div>
         )}
       </div>
@@ -190,13 +170,14 @@ const PopUpCard: FC<PopUpCardProps> = ({ isHovered, x, y }) => {
           >
             <Play size={20} className="h-6 w-6" />
           </Link>
-
           <button
             className="rounded-full transition-colors
              duration-200 p-3 border-2 border-gray-700 hover:border-white"
             onClick={() => {
-              addToFavoriteList(favData as Movie);
-              setAddedToFavorite(!addedToFavorite);
+              if (favData) {
+                addToFavoriteList(favData);
+                setAddedToFavorite(!addedToFavorite);
+              }
             }}
           >
             {addedToFavorite ? (
@@ -205,7 +186,6 @@ const PopUpCard: FC<PopUpCardProps> = ({ isHovered, x, y }) => {
               <Plus size={20} className="h-6 w-6" />
             )}
           </button>
-
           <button
             className="rounded-full transition-colors
              duration-200 p-3 border-2 border-gray-700 hover:border-white"
@@ -217,14 +197,16 @@ const PopUpCard: FC<PopUpCardProps> = ({ isHovered, x, y }) => {
           className="rounded-full transition-colors
           duration-200 p-3 border-2 border-gray-700 hover:border-white"
           onClick={() => {
-            setModalOpen(true);
-            setSelectedMovie(favData as Movie);
-            setCardState((prev: any) => ({
-              ...prev,
-              isHovered: false,
-              cardId: null,
-              item: null,
-            }));
+            if (favData) {
+              setModalOpen(true);
+              setSelectedMovie(favData);
+              setCardState((prev) => ({
+                ...prev,
+                isHovered: false,
+                cardId: null,
+                item: null,
+              }));
+            }
           }}
         >
           <ChevronDown size={20} className="h-6 w-6" />
